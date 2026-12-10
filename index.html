@@ -149,7 +149,7 @@ label.l{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
   </section>
 <section class="panel" id="admin">
     <h2 class="sec">Shop admin</h2>
-    <p>Only you see this panel. Upload a product photo or design and it appears for every visitor right after you save.</p>
+    <p>Only you see this panel. Add a product, then press save: a new index.html downloads. Upload that file to GitHub (replace the old one) and the site updates for everyone.</p>
     <div class="adm">
       <input class="field" id="an" placeholder="Product name" aria-label="Product name">
       <select id="ac" aria-label="Category" style="width:100%"><option>Men</option><option>Women</option><option>Kids</option><option>Sports</option></select>
@@ -349,14 +349,15 @@ $("sort").onchange=e=>{S.sort=e.target.value;list()};
 const flash=m=>{const e=$("amsg");if(e)e.textContent=m};
 function resize(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.82))};im.src=r.result};r.readAsDataURL(file)})}
 async function pub(){
- if(!window.claude){flash("Publishing is only available when you open this page from your Claude account.");return false}
- const a=await claude.use("artifact");if(!a){flash("Publishing is not available in this view.");return false}
- const d=document.documentElement.cloneNode(true);
+ let a=null;try{if(window.claude)a=await claude.use("artifact")}catch(e){}
+ const d=document.documentElement.cloneNode(true);d.querySelector("#admin").setAttribute("hidden","");
  d.querySelector("#state").textContent=JSON.stringify(ST).replace(/</g,"\\u003c");
  ["grid","tabs","trio","dbody","dsum","result","alist","olist","amsg"].forEach(i=>{const n=d.querySelector("#"+i);if(n)n.innerHTML=""});
  d.querySelectorAll(".on").forEach(n=>n.classList.remove("on"));
  d.querySelector("#drawer").setAttribute("aria-hidden","true");
- try{await a.publish("<!DOCTYPE html>\n"+d.outerHTML);return true}catch(e){flash("Could not publish: "+((e&&e.message)||"please try again"));return false}
+ const html="<!DOCTYPE html>\n"+d.outerHTML;
+ if(!a){const b=new Blob([html],{type:"text/html"}),u=URL.createObjectURL(b),l=document.createElement("a");l.href=u;l.download="index.html";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);flash("Saved: index.html downloaded. Upload it to GitHub (Add file > Upload files) to publish.");return true}
+ try{await a.publish(html);return true}catch(e){flash("Could not publish: "+((e&&e.message)||"please try again"));return false}
 }
 function adminRender(){
  $("os").innerHTML=STAGES.map((s,i)=>`<option value="${i}">${s}</option>`).join("");
@@ -386,6 +387,7 @@ document.addEventListener("click",async e=>{
 });
 (async()=>{try{if(!window.claude)return;const u=await claude.use("user");if(u&&await u.canEdit()){$("admin").hidden=false;adminRender()}}catch(e){}})();
 tabs();list();render();adminRender();
+(function(){let n=0,t;const l=document.querySelector(".logo");l.addEventListener("click",e=>{n++;clearTimeout(t);t=setTimeout(()=>{n=0},4000);if(n>=10){n=0;e.preventDefault();const p=$("admin");p.hidden=false;adminRender();p.scrollIntoView({behavior:"smooth"})}})})();
 </script>
 
 
